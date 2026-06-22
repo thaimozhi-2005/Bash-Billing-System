@@ -1,4 +1,5 @@
 #!/bin/bash	
+touch customers.txt products.txt bills.txt bill_items.txt
 view_customers() {
 	cat -n customers.txt
 }
