@@ -1,0 +1,11 @@
+P001|Rice|100|162
+P002|Sugar|60|90
+P003|Water|30|200
+P004|Ice Cream|50|68
+P005|Toor Dal|110|30
+P006|Salt|20|1
+P007|Tea Powder|180|32
+P008|Coffee Powder|250|0
+P009|Milk Powder|320|7
+P010|Biscuits|30|136
+p111|aaa|180|200
