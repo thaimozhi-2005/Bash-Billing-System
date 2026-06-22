@@ -1,4 +1,5 @@
 #!/bin/bash
+touch customers.txt products.txt bills.txt bill_items.txt
 echo "Hello, Welcome To our Shop"
 add_customer() {
 	read -p "Enter Your ID Name Number City :" id name number city  
