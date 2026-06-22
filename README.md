@@ -258,10 +258,7 @@ Run Owner Module:
 * awk
 * cut
 * Arithmetic Operations
-* Inventory Management
 * Billing System Design
 
 ---
 
-
-Thaimozhi Arasan
