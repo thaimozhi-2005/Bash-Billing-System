@@ -8,12 +8,11 @@ view_products() {
 	cat -n products.txt
 }
 
-product(){
+product_management(){
 	read -p "Enter the product ID to Add or Update!! : " pid
 	if grep -iq "^$pid|" products.txt
 	then 
-		read -p "Enter the Price amount: " price
-		read -p "Enter the Stock value :" stock
+		
 		product=$(grep -i "^$pid" products.txt)
 		pname=$(echo "$product" | cut -d'|' -f2)
 		current_price=$(echo "$product" | cut -d'|' -f3)
@@ -21,6 +20,9 @@ product(){
 		echo "Product Name  : $pname"
 		echo "Currect Price : $current_price"
 		echo "Current Stock : $current_stock"
+		
+		read -p "Enter the Price amount: " price
+		read -p "Enter the Arrived Stock Value :" stock
 		new_stock=$((current_stock + stock))
 		awk -F'|' -v pid="$pid" -v stock="$new_stock" -v price="$price" '
 		BEGIN { OFS="|" }
@@ -34,6 +36,8 @@ product(){
 		' products.txt > temp.txt
 		
 		mv temp.txt products.txt
+		
+		echo "Updated Successfully"
 	
 	else 
 		read -p "Enter Product Name : " pname
@@ -41,6 +45,7 @@ product(){
 		read -p "Enter Stock : " stock
 		
 		echo "$pid|$pname|$price|$stock" >> products.txt
+		echo "New Products Added Successfully"
 	fi
 }
 
@@ -196,7 +201,7 @@ do
     read -p "Choice : " choice
 
     case $choice in
-        1) product ;;
+        1) product_management ;;
         2) view_products ;;
         3) view_customers ;;
         4) search_bill ;;
@@ -206,5 +211,7 @@ do
         8) exit ;;
         *) echo "Invalid Choice" ;;
     esac
-    sleep 2
+    echo ""
+    read -p "Press Enter To Continue...."
+    echo ""
 done
