@@ -155,13 +155,69 @@ remove_item(){
 	done 
 }
 
+purchase_history(){
+	read -p "Enter Your Customer ID : " cid
+	if grep -iq "^$cid|" customers.txt
+	then 	
+		if grep -iq "|$cid|" bills.txt
+		then
+			
+			echo "========================================="
+			echo "         PURCHASE HISTORY"
+			echo "========================================="
+			grep -i "|$cid|" bills.txt | awk -F'|' '
+			BEGIN { printf "%-8s %-15s %-5s \n", "Bill ID", "Date", "Total" }
+			{
+				printf "%-8s %-15s %-5s \n", $1, $3, $4
+			}
+			'
+			echo "========================================="
+			
+			read -p "Do you want to check any specific bill Info (y/n) : " option 
+			if [ $option = "y" ] || [ $option = "Y" ]
+			then 
+				read -p "Enter Bill ID to get further info : " bid
+				if grep -iq "^$bid" bill_items.txt
+				then 
+					#B006|P001|rice|50|10|500
+					echo "======================================================"
+					echo "              BILL DETAILS"
+					echo "======================================================"
+					grep -i "^$bid" bill_items.txt | awk -F'|' -v bid=$bid '
+					BEGIN {
+						printf "Purchase List of %s \n", bid
+						printf "%-10s %-20s %-8s %-8s %-8s \n", "PID", "PNAME", "PRICE", "QTY", "TOTAL"						
+					}
+					{
+						printf "%-10s %-20s %-8s %-8s %-8s \n", $2, $3, $4, $5, $6
+					} '
+					echo "======================================================"
+				else 
+					echo "Couldn't find any information"
+				fi
+			fi
+		else 
+			echo "No Bills recorded based on this Customer ID"
+		fi
+	else 
+		echo "No Customer with this ID" 
+	fi
+}
+
 generate_bill (){
 	read -p "Enter You Customer ID : " cid
+	
 	if  grep -iq "^$cid" customers.txt 
 	then 
-		echo "Customer Exists Continue Billing"
+		cname=$(grep -i "^$cid" customers.txt | cut -d '|' -f2 )
+		    echo "===================================="
+		    echo "Welcome $cname"
+		    echo "Happy Shopping"
+		    echo "===================================="
+		    sleep 3
 	else 
 		add_customer 
+		cid=$id
 	fi
 	echo "=================================================="	
 	echo "               OUR PRODUCTS LIST "
@@ -258,7 +314,8 @@ while true
 	printf "\t1. New Customer Registration
 	2. Check Products List
 	3. Buy Products
-	4. Exit 
+	4. My Purchase History 
+	5. Exit
 	\n "
 	read -p "Enter any option From The above List :" option 
 	
@@ -270,7 +327,9 @@ while true
 	;;
 	3) generate_bill
 	;;
-	4) break
+	4) purchase_history
+	;;
+	5) break
 	;;
 	*) echo "Invalid Arguement"
 	;;
