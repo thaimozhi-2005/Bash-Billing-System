@@ -19,8 +19,11 @@ This script is used by customers to purchase products from the shop.
 * Customer ID validation
 * New customer registration
 * Product search
-* Stock availability check
+* View product list 
 * Purchase multiple products in a single bill
+* Bill preview
+* Edit quantity
+* Remove product
 * Automatic bill generation
 * Bill history storage
 * Automatic stock deduction after purchase
@@ -31,9 +34,11 @@ This script is used by customers to purchase products from the shop.
 2. System validates whether the customer exists.
 3. Customer selects products and quantities.
 4. System checks stock availability.
-5. Bill is generated with the total amount.
-6. Product stock is updated automatically.
-7. Bill details are stored for future reference.
+5. Customer is asked to confirm bill
+6. Customer can edit quantity and remove products
+7. Bill is generated with the total amount.
+8. Product stock is updated automatically.
+9. Bill details are stored for future reference.
 
 ---
 
