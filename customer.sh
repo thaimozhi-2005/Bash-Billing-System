@@ -1,14 +1,54 @@
-#!/bin/bash
-touch customers.txt products.txt bills.txt bill_items.txt
+#!/bin/bash 
 echo "Hello, Welcome To our Shop"
 add_customer() {
-	read -p "Enter Your ID Name Number City :" id name number city  
-	if echo "$id|$name|$number|$city" >> customers.txt
+	
+	read -p "Enter Your Name : " name
+	read -p "Enter Your Number : " number
+	read -p "Enter Your City : " city 
+	if [ ! -s customers.txt ]
 	then 
-		echo " Customer Added
-		       Details : $id|$name|$number|$city"
+		id="C001"
+	else 
+		last_id=$(tail -1 customers.txt |  cut -d'|' -f1 | tr -d 'C')
+		tid=$((10#$last_id + 1))
+		id=$(printf "C%03d" "$tid")
 		
+		if echo "$id|$name|$number|$city" >> customers.txt
+		then 
+			echo "Customer Added"
+			echo "Details : $id|$name|$number|$city"
+			
+		fi
 	fi
+	
+}
+
+product_list(){
+	awk -F'|' '
+	BEGIN {
+	printf "%-8s %-20s %10s\n", "PID","PNAME","PRICE"}
+	{
+		printf "%-8s %-20s %10s \n", $1, $2, $3
+	}' products.txt
+}
+
+preview_bill(){
+	echo "=============================================="
+        echo "                BILL PREVIEW"
+	echo "=============================================="
+	num=1
+	grand_total=0
+	while IFS="|" read pid pname price qty total
+	do
+	    echo "$num.   $pname  x $qty  = ₹$total"
+	    num=$(( num + 1 ))
+	    grand_total=$(($grand_total + $total))
+	done < "$tmp_bill"
+
+	echo "=============================================="
+	echo "Grand Total : ₹$grand_total"
+	echo "=============================================="
+
 }
 
 generate_bill_id(){
@@ -24,24 +64,95 @@ generate_bill_id(){
 		echo "$bill_id"
 	fi
 }
-generate_bill_id
+
 
 save_bill(){
+	bill_id=$(generate_bill_id)
+	date=$(date '+%Y-%m-%d')
+	echo "$bill_id|$cid|$date|$grand_total" >> bills.txt
+	while IFS='|' read pid pname price qty total
+		do
+		    line_total=$((price * qty))
+		    echo "$bill_id|$pid|$pname|$price|$qty|$line_total" >> bill_items.txt
+	done < "$tmp_bill"
+	
+	echo "======================================"
+	echo "              BILL"
+	echo "======================================"
+	num=1
+	while IFS="|" read pid pname price qty total
+	do
+	    echo "$num $pname  x $qty  = ₹$total"
+	    num=$(( num + 1 ))
+	done < "$tmp_bill"
 
-    bill_id=$(generate_bill_id)
+	echo "======================================"
+	echo "Grand Total : ₹$grand_total"
+	echo "======================================"
+	
+	while IFS="|" read pid pname price qty total
+	
+	do	
+	   	product=$(grep "^$pid|" products.txt)
+	   	stock=$(echo "$product" | cut -d'|' -f4)
+	    	new_stock=$((stock - qty))
+	        
+		awk -F'|' -v pid="$pid" -v stock="$new_stock" '
+		BEGIN { OFS="|" }
 
-    date=$(date "+%Y-%m-%d")
+		$1==pid {
+		    $4=stock
+		}
 
-    echo "$bill_id|$cid|$date|$grand_total" >> bills.txt
-    echo "Bill ID     : $bill_id"
-    echo "Customer ID : $cid"
-    echo "Date        : $date"
-    echo "Grand Total : $grand_total"
-    while IFS='|' read pid pname price qty total
-    do 
-    	echo "$bill_id|$pid|$pname|$price|$qty|$line_total" >> bill_items.txt
-    done < "$tmp_bill"	
+		{
+		    print
+		}
+		' products.txt > temp.txt
+		
+		mv temp.txt products.txt
+		
 
+	done < "$tmp_bill"
+	rm -f "$tmp_bill"
+}
+
+edit_quantity(){
+	echo "======================================"
+	echo "       EDIT YOUR SELECTED ITEMS"
+	echo "======================================"
+	
+	read -p "Enter the Item Number You want to edit : " item_num 
+	read -p "Enter the Number of Quantity to edit :  " quantity
+	awk -F'|' -v row="$item_num" -v qty="$quantity" '
+	BEGIN{ OFS="|"}
+	NR==row {
+		#"$pid|$pname|$price|$qty|$line_total" >> "$tmp_bill"
+		$4=qty
+		$5=$3*qty
+	}
+	{
+		print 
+	}' "$tmp_bill" > temp.txt
+	mv temp.txt "$tmp_bill"
+}
+
+remove_item(){
+	while true
+	do 
+		read -p "Enter The Item Number you want to remove : " item_num 
+		awk -F'|' -v row=$item_num '
+		BEGIN { OFS="|"}
+		NR!=row{
+			print	
+		}' "$tmp_bill" > temp.txt
+		mv temp.txt  "$tmp_bill"
+		preview_bill
+		read -p "Is your Products are okay Now (y/n) : " choice
+		if [ "$choice" == "y" ] || [ "$choice" == "Y" ]
+		then 
+			break 
+		fi 
+	done 
 }
 
 generate_bill (){
@@ -52,9 +163,14 @@ generate_bill (){
 	else 
 		add_customer 
 	fi
+	echo "=================================================="	
+	echo "               OUR PRODUCTS LIST "
+	echo "=================================================="
+	product_list
 	
-	echo "Which Products You Need
-------------------------------"
+	echo ""
+	echo "    Which Products You Need "
+	echo "-------------------------------"
 	grand_total=0
 	i=0
 	tmp_bill=$(mktemp)
@@ -74,7 +190,7 @@ generate_bill (){
 
 			read -p "Enter The quantity of $pname : " qty
 			
-			if [ $qty -gt $stock ]
+			if [ "$qty" -gt "$stock" ]
 			then 
 				echo "Insufficient Stock"
 				echo "$pname - Available Quantity : $stock"
@@ -98,49 +214,66 @@ generate_bill (){
 			 Check Spelling"
 		fi
 	done
-	echo
-	echo "======================================"
-	echo "              BILL"
-	echo "======================================"
-
-	while IFS="|" read pid pname price qty total
+	preview_bill
+	
+	while true
 	do
-	    echo "$pname  x $qty  = ₹$total"
-	done < "$tmp_bill"
-
-	echo "======================================"
-	echo "Grand Total : ₹$grand_total"
-	echo "======================================"
-	
-	while IFS="|" read pid pname price qty total
-	
-	do	
-	   	product=$(grep "^$pid|" products.txt)
-	   	stock=$(echo "$product" | cut -d'|' -f4)
-	    	new_stock=$((stock - qty))
-	    
-		awk -F'|' -v pid="$pid" -v stock="$new_stock" '
-		BEGIN { OFS="|" }
-
-		$1==pid {
-		    $4=stock
-		}
-
-		{
-		    print
-		}
-		' products.txt > temp.txt
+		echo "1. Confirm Bill"
+	   	echo "2. Edit Quantity"
+	   	echo "3. Remove Item"
+	   	echo "4. Cancel"
+		read -p "Enter Choice : " bill_choice
 		
-		mv temp.txt products.txt
-
-	done < "$tmp_bill"
-
-	
+		case $bill_choice in 
+		1) break
+		;;
+		2)
+			edit_quantity
+			preview_bill
+		;;
+		3)
+			remove_item
+			preview_bill
+		;;
+		4)	
+			echo "Billing cancelled By the user"
+			rm -f "$tmp_bill"
+			return
+		;;
+		*)      echo "Invalid Arguement !!"
+		;;
+		
+		esac
+	done
+	save_bill
+		
 }
-generate_bill 
 
 
 
-
-
-
+while true
+	do
+	
+	echo "Options available for Customers"
+	printf "\t1. New Customer Registration
+	2. Check Products List
+	3. Buy Products
+	4. Exit 
+	\n "
+	read -p "Enter any option From The above List :" option 
+	
+	case $option in 
+	
+	1) add_customer
+	;;
+	2) product_list
+	;;
+	3) generate_bill
+	;;
+	4) break
+	;;
+	*) echo "Invalid Arguement"
+	;;
+	
+	esac
+done
